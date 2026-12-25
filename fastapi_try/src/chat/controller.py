@@ -2,7 +2,7 @@
 from fastapi import HTTPException
 import logging
 import json
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import List
 
 logger = logging.getLogger(__name__)
@@ -21,7 +21,10 @@ from .prompt import SYSTEM_PROMPT
 
 
 def format_message(m: ChatMessage) -> ChatMessageSchema:
-    ts = m.created_at.strftime("%I:%M %p") if m.created_at else datetime.utcnow().strftime("%I:%M %p")
+    created_at = m.created_at or datetime.now(timezone.utc)
+    if created_at.tzinfo is None:
+        created_at = created_at.replace(tzinfo=timezone.utc)
+    ts = created_at.isoformat()
     rec = None
     if m.recommendation_json:
         try:
