@@ -59,6 +59,11 @@ import { useTheme } from "../../context/ThemeContext";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 
+const fmtTime = (t: string) =>
+  t.includes("T")
+    ? new Date(t).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })
+    : t;
+
 /* ─── Types ─────────────────────────────────────────────── */
 type Lang = "en" | "hi";
 
@@ -566,7 +571,7 @@ function MessageBubble({
       >
         <ImageBubble file={msg.imageFile!} />
         <span style={{ fontSize: "0.7rem", color: "var(--muted-foreground)", marginTop: "0.2rem" }}>
-          {msg.timestamp}
+          {fmtTime(msg.timestamp)}
         </span>
       </motion.div>
     );
@@ -594,7 +599,7 @@ function MessageBubble({
               fontFamily: "'DM Mono', monospace",
             }}
           >
-            {labels.krishi} · {msg.timestamp}
+            {labels.krishi} · {fmtTime(msg.timestamp)}
           </span>
           <RecommendationCard rec={msg.recommendation!} lang={lang} labels={labels} />
         </div>
@@ -631,7 +636,7 @@ function MessageBubble({
             fontFamily: "'DM Mono', monospace",
           }}
         >
-          {isUser ? labels.you : labels.krishi} · {msg.timestamp}
+          {isUser ? labels.you : labels.krishi} · {fmtTime(msg.timestamp)}
         </span>
         <div
           className="px-4 py-3 rounded-2xl shadow-sm"
@@ -875,7 +880,7 @@ export default function ChatbotPage() {
             : message.text || "";
 
       return [
-        `${index + 1}. ${speaker} | ${message.timestamp}`,
+        `${index + 1}. ${speaker} | ${fmtTime(message.timestamp)}`,
         body,
       ].join("\n");
     });

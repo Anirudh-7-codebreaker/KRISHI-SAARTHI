@@ -1,3 +1,6 @@
 .env
 __pycache__
 *.py[cod]
+src/rag/chroma_db/
+src/rag/documents/
+src/rag/tessdata/
