@@ -54,10 +54,43 @@ import {
   LogOut,
   Home,
   Trash2,
+  Loader2,
 } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
 import { useAuth } from "../../context/AuthContext";
 import { useNavigate } from "react-router-dom";
+import "../../../styles/chatbot.css";
+
+interface SpeechRecognitionResultLike {
+  readonly length: number;
+  readonly [index: number]: { readonly transcript: string };
+}
+
+interface SpeechRecognitionEventLike {
+  resultIndex: number;
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
+declare global {
+  interface Window {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  }
+}
 
 const fmtTime = (t: string) =>
   t.includes("T")
@@ -114,93 +147,13 @@ function formatSublabel(dateStr: string) {
 
 
 
-const SEED_MESSAGES: ChatMessage[] = [
-  {
-    id: "m1",
-    role: "ai",
-    type: "text",
-    text: "Namaste! 🌿 I'm Krishi AI, your intelligent field assistant. Describe your crop issue, upload a field photo, or ask anything about soil, pests, or weather — I'm here to help.",
-    textHindi: "नमस्ते! 🌿 मैं कृषि AI हूँ, आपका बुद्धिमान फील्ड सहायक। अपनी फसल की समस्या बताएं, खेत की फोटो अपलोड करें, या मिट्टी, कीट या मौसम के बारे में कुछ भी पूछें - मैं आपकी मदद के लिए यहाँ हूँ।",
-    timestamp: "09:00 AM",
-  },
-  {
-    id: "m2",
-    role: "user",
-    type: "text",
-    text: "My cotton leaves have dark brown circular spots with yellow edges and some are wilting. This started 3 days ago in the eastern block.",
-    textHindi: "मेरे कपास के पत्तों पर पीले किनारों वाले गहरे भूरे रंग के गोलाकार धब्बे हैं और कुछ मुरझा रहे हैं। यह 3 दिन पहले पूर्वी ब्लॉक में शुरू हुआ था।",
-    timestamp: "09:02 AM",
-  },
-  {
-    id: "m3",
-    role: "user",
-    type: "image",
-    imageFile: "cotton_leaf_blight.jpg",
-    timestamp: "09:02 AM",
-  },
-  {
-    id: "m4",
-    role: "ai",
-    type: "recommendation",
-    recommendation: {
-      diagnosis:
-        "Alternaria Leaf Blight (Alternaria macrospora) — a fungal infection thriving in warm, humid conditions. Symptoms match early-to-mid stage progression. Confidence: 91%.",
-      diagnosisHindi: "अल्टरनेरिया लीफ ब्लाइट (अल्टरनेरिया मैक्रोस्पोरा) — गर्म, आर्द्र परिस्थितियों में पनपने वाला एक कवक संक्रमण। लक्षण शुरुआती-से-मध्य चरण की प्रगति से मेल खाते हैं। विश्वास: 91%।",
-      confidence: 91,
-      treatment: [
-        {
-          step: 1,
-          action: "Isolate Affected Rows",
-          actionHindi: "प्रभावित पंक्तियों को अलग करें",
-          detail:
-            "Immediately mark the eastern block and avoid moving equipment from that zone to prevent spore spread.",
-          detailHindi: "तुरंत पूर्वी ब्लॉक को चिह्नित करें और बीजाणु प्रसार को रोकने के लिए उस क्षेत्र से उपकरणों को स्थानांतरित करने से बचें।",
-        },
-        {
-          step: 2,
-          action: "Apply Mancozeb Fungicide",
-          actionHindi: "मैनकोज़ेब कवकनाशी लगाएं",
-          detail:
-            "Spray Mancozeb 75% WP as a preventative and curative measure. Ensure full leaf coverage including undersides.",
-          detailHindi: "निवारक और उपचारात्मक उपाय के रूप में मैनकोज़ेब 75% WP का छिड़काव करें। पत्तियों के नीचे के हिस्से सहित पूर्ण कवरेज सुनिश्चित करें।",
-        },
-        {
-          step: 3,
-          action: "Remove Fallen Debris",
-          actionHindi: "गिरे हुए मलबे को हटा दें",
-          detail:
-            "Collect and burn infected leaf litter. Do not compost — spores survive decomposition.",
-          detailHindi: "संक्रमित पत्तों के कूड़े को इकट्ठा करें और जला दें। खाद न बनाएं - बीजाणु सड़ने के बाद भी जीवित रहते हैं।",
-        },
-        {
-          step: 4,
-          action: "Monitor Humidity",
-          actionHindi: "नमी की निगरानी करें",
-          detail:
-            "Improve canopy airflow by thinning overcrowded plants. Avoid overhead irrigation for the next 10 days.",
-          detailHindi: "भीड़भाड़ वाले पौधों को पतला करके कैनोपी वायु प्रवाह में सुधार करें। अगले 10 दिनों तक ओवरहेड सिंचाई से बचें।",
-        },
-      ],
-      dosage: "Mancozeb 75% WP — 2.0 kg / acre. Dilute in 200 L water. Apply at 7-day intervals × 3 sprays.",
-      dosageHindi: "मैनकोज़ेब 75% WP — 2.0 किलोग्राम / एकड़। 200 लीटर पानी में घोलें। 7 दिनों के अंतराल पर 3 छिड़काव करें।",
-      warning:
-        "Do not apply within 21 days of harvest. Wear PPE during application. Avoid spraying in windy conditions above 15 km/h.",
-      warningHindi: "कटाई के 21 दिनों के भीतर आवेदन न करें। आवेदन के दौरान पीपीई पहनें। 15 किमी/घंटा से अधिक हवा की स्थिति में छिड़काव से बचें।",
-      followUp:
-        "Re-assess in 5 days. If lesions continue expanding despite treatment, escalate to Tebuconazole 25% EC at 200 mL/acre.",
-      followUpHindi: "5 दिनों में पुन: मूल्यांकन करें। यदि उपचार के बावजूद घाव फैलते रहते हैं, तो 200 मिलीलीटर/एकड़ पर टेबुकोनाज़ोल 25% EC तक बढ़ाएं।",
-    },
-    timestamp: "09:03 AM",
-  },
-];
-
 const LABELS: Record<Lang, Record<string, string>> = {
   en: {
     newConsult: "+ New Consultation",
     recentHistory: "Recent History",
     language: "हिन्दी",
     settings: "Settings",
-    online: "● Krishi AI — Online",
+    online: "Online",
     export: "Export Advice",
     placeholder: "Describe your crop issue or upload a photo...",
     you: "You",
@@ -215,13 +168,33 @@ const LABELS: Record<Lang, Record<string, string>> = {
     voice: "Voice query",
     logout: "Log Out",
     home: "Home",
+    retry: "Try again",
+    loadingHistory: "Loading consultations...",
+    noHistory: "No saved consultations",
+    historyError: "Couldn't load your consultations.",
+    deleteError: "Couldn't delete this consultation.",
+    deleteTitle: "Delete consultation?",
+    deleteDescription: "This will permanently remove {{title}} from your recent history.",
+    cancel: "Cancel",
+    delete: "Delete",
+    loadingConversation: "Loading conversation...",
+    typing: "Krishi AI is responding",
+    conversationError: "Couldn't open this conversation.",
+    sendError: "Your message couldn't be sent. Check your connection and try again.",
+    imageError: "The photo couldn't be sent. Check your connection and try again.",
+    voiceUnavailable: "Voice input isn't supported in this browser.",
+    voiceError: "Voice input couldn't start. Check microphone permission and try again.",
+    stopVoice: "Stop voice input",
+    themeToggle: "Toggle theme",
+    openHistory: "Open conversation history",
+    deleteConversation: "Delete consultation",
   },
   hi: {
     newConsult: "+ नई परामर्श",
     recentHistory: "हाल का इतिहास",
     language: "English",
     settings: "सेटिंग्स",
-    online: "● कृषि AI — ऑनलाइन",
+    online: "ऑनलाइन",
     export: "सलाह निर्यात करें",
     placeholder: "अपनी फसल समस्या बताएं या फ़ोटो अपलोड करें...",
     you: "आप",
@@ -236,6 +209,26 @@ const LABELS: Record<Lang, Record<string, string>> = {
     voice: "आवाज़ क्वेरी",
     logout: "लॉग आउट",
     home: "मुख्य पृष्ठ",
+    retry: "फिर कोशिश करें",
+    loadingHistory: "परामर्श लोड हो रहे हैं...",
+    noHistory: "कोई सहेजा हुआ परामर्श नहीं है",
+    historyError: "आपके परामर्श लोड नहीं हो सके।",
+    deleteError: "यह परामर्श हटाया नहीं जा सका।",
+    deleteTitle: "क्या यह परामर्श हटाना है?",
+    deleteDescription: "{{title}} आपके हाल के इतिहास से स्थायी रूप से हट जाएगा।",
+    cancel: "रद्द करें",
+    delete: "हटाएं",
+    loadingConversation: "बातचीत लोड हो रही है...",
+    typing: "कृषि AI जवाब दे रहा है",
+    conversationError: "यह बातचीत नहीं खुल सकी।",
+    sendError: "संदेश नहीं भेजा जा सका। कनेक्शन जांचें और फिर कोशिश करें।",
+    imageError: "फ़ोटो नहीं भेजी जा सकी। कनेक्शन जांचें और फिर कोशिश करें।",
+    voiceUnavailable: "इस ब्राउज़र में आवाज़ से इनपुट उपलब्ध नहीं है।",
+    voiceError: "आवाज़ इनपुट शुरू नहीं हो सका। माइक्रोफ़ोन अनुमति जांचें और फिर कोशिश करें।",
+    stopVoice: "आवाज़ इनपुट रोकें",
+    themeToggle: "थीम बदलें",
+    openHistory: "बातचीत का इतिहास खोलें",
+    deleteConversation: "परामर्श हटाएं",
   },
 };
 
@@ -285,11 +278,11 @@ const EMPTY_STATE_PROMPTS: Record<Lang, Array<{ label: string; prompt: string }>
 
 /* ─── Sub-components ─────────────────────────────────────── */
 
-function TypingIndicator() {
+function TypingIndicator({ label }: { label: string }) {
   return (
-    <div className="flex items-end gap-3 mb-4">
+    <div className="chat-message-row chat-message-row--assistant flex items-end gap-3 mb-4" role="status" aria-label={label}>
       <div
-        className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center"
+        className="chat-avatar chat-avatar--assistant w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center"
         style={{ background: "var(--accent)" }}
       >
         <Leaf size={14} color="#fff" />
@@ -554,10 +547,12 @@ function MessageBubble({
   msg,
   lang,
   labels,
+  userInitial,
 }: {
   msg: ChatMessage;
   lang: Lang;
   labels: Record<string, string>;
+  userInitial: string;
 }) {
   const isUser = msg.role === "user";
 
@@ -567,10 +562,10 @@ function MessageBubble({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="flex flex-col items-end mb-4"
+        className="chat-message-row chat-message-row--user flex flex-col items-end mb-4"
       >
         <ImageBubble file={msg.imageFile!} />
-        <span style={{ fontSize: "0.7rem", color: "var(--muted-foreground)", marginTop: "0.2rem" }}>
+        <span className="chat-message-meta" style={{ marginTop: "0.2rem" }}>
           {fmtTime(msg.timestamp)}
         </span>
       </motion.div>
@@ -583,22 +578,16 @@ function MessageBubble({
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className="flex items-start gap-3 mb-4"
+        className="chat-message-row chat-message-row--assistant flex items-start gap-3 mb-4"
       >
         <div
-          className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center mt-1"
+          className="chat-avatar chat-avatar--assistant w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center mt-1"
           style={{ background: "var(--accent)" }}
         >
           <Leaf size={14} color="var(--accent-foreground)" />
         </div>
-        <div className="flex flex-col gap-1">
-          <span
-            style={{
-              fontSize: "0.72rem",
-              color: "var(--muted-foreground)",
-              fontFamily: "'DM Mono', monospace",
-            }}
-          >
+        <div className="chat-message-content flex flex-col gap-1">
+          <span className="chat-message-meta">
             {labels.krishi} · {fmtTime(msg.timestamp)}
           </span>
           <RecommendationCard rec={msg.recommendation!} lang={lang} labels={labels} />
@@ -612,10 +601,10 @@ function MessageBubble({
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className={`flex items-end gap-3 mb-4 ${isUser ? "flex-row-reverse" : "flex-row"}`}
+      className={`chat-message-row ${isUser ? "chat-message-row--user flex-row-reverse" : "chat-message-row--assistant flex-row"} flex items-end gap-3 mb-4`}
     >
       <div
-        className="w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center"
+        className={`chat-avatar ${isUser ? "chat-avatar--user" : "chat-avatar--assistant"} w-8 h-8 rounded-full flex-shrink-0 flex items-center justify-center`}
         style={{
           background: isUser ? "var(--primary)" : "var(--accent)",
           color: isUser ? "var(--primary-foreground)" : "var(--accent-foreground)",
@@ -623,23 +612,17 @@ function MessageBubble({
         }}
       >
         {isUser ? (
-          <span style={{ fontSize: "0.75rem", fontWeight: 700 }}>R</span>
+          <span style={{ fontSize: "0.75rem", fontWeight: 700 }}>{userInitial}</span>
         ) : (
           <Leaf size={14} />
         )}
       </div>
-      <div className={`flex flex-col ${isUser ? "items-end" : "items-start"} gap-1 max-w-[72%]`}>
-        <span
-          style={{
-            fontSize: "0.7rem",
-            color: "var(--muted-foreground)",
-            fontFamily: "'DM Mono', monospace",
-          }}
-        >
+      <div className={`chat-message-content flex flex-col ${isUser ? "items-end" : "items-start"} gap-1`}>
+        <span className="chat-message-meta">
           {isUser ? labels.you : labels.krishi} · {fmtTime(msg.timestamp)}
         </span>
         <div
-          className="px-4 py-3 rounded-2xl shadow-sm"
+          className={`chat-bubble px-4 py-3 rounded-2xl shadow-sm ${isUser ? "chat-bubble--user" : "chat-bubble--assistant"}`}
           style={{
             background: isUser ? "var(--primary)" : "var(--chat-bubble-ai-bg)",
             color: isUser ? "var(--primary-foreground)" : "var(--chat-bubble-ai-text)",
@@ -676,18 +659,26 @@ export default function ChatbotPage() {
   const [activeConversationId, setActiveConversationId] = useState<number | null>(null);
   const [loadingConversations, setLoadingConversations] = useState(false);
   const [loadingMessages, setLoadingMessages] = useState(false);
+  const [conversationError, setConversationError] = useState("");
+  const [chatError, setChatError] = useState("");
+  const [retryText, setRetryText] = useState<string | null>(null);
+  const [conversationRetryId, setConversationRetryId] = useState<number | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [micActive, setMicActive] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ConversationSummary | null>(null);
+  const [deleteError, setDeleteError] = useState("");
+  const [deletingConversation, setDeletingConversation] = useState(false);
   const { theme, toggleTheme } = useTheme();
-  const { isAuthenticated, signOut } = useAuth();
+  const { isAuthenticated, user, signOut } = useAuth();
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const speechRecognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const labels = LABELS[lang];
   const suggestions = SUGGESTIONS[lang];
   const emptyStatePrompts = EMPTY_STATE_PROMPTS[lang];
   const hasInput = input.trim().length > 0;
+  const userInitial = user?.name.trim().charAt(0).toLocaleUpperCase() || "Y";
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -699,7 +690,14 @@ export default function ChatbotPage() {
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, typing]);
+  }, [messages, typing, chatError, loadingMessages]);
+
+  useEffect(
+    () => () => {
+      speechRecognitionRef.current?.abort();
+    },
+    []
+  );
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -713,6 +711,7 @@ export default function ChatbotPage() {
 
   async function loadConversations(selectId?: number) {
     setLoadingConversations(true);
+    setConversationError("");
     try {
       const list = await fetchConversations();
       setConversations(list);
@@ -721,6 +720,7 @@ export default function ChatbotPage() {
       }
     } catch (err) {
       console.error("Failed to load conversations:", err);
+      setConversationError(labels.historyError);
     } finally {
       setLoadingConversations(false);
     }
@@ -730,11 +730,17 @@ export default function ChatbotPage() {
     setActiveConversationId(id);
     setSidebarOpen(false);
     setLoadingMessages(true);
+    setChatError("");
+    setRetryText(null);
+    setConversationRetryId(id);
+    setMessages([]);
     try {
       const detail = await fetchConversationMessages(id);
       setMessages(detail.messages || []);
+      setConversationRetryId(null);
     } catch (err) {
       console.error("Failed to load conversation messages:", err);
+      setChatError(labels.conversationError);
     } finally {
       setLoadingMessages(false);
     }
@@ -744,6 +750,9 @@ export default function ChatbotPage() {
     setActiveConversationId(null);
     setMessages([]);
     setInput("");
+    setChatError("");
+    setRetryText(null);
+    setConversationRetryId(null);
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
     }
@@ -754,28 +763,34 @@ export default function ChatbotPage() {
     const target = conversations.find((conversation) => conversation.id === id);
     if (!target) return;
 
+    setDeleteError("");
     setDeleteTarget(target);
   }
 
-  async function confirmDeleteConversation() {
+  async function confirmDeleteConversation(event: React.MouseEvent<HTMLButtonElement>) {
+    event.preventDefault();
     if (!deleteTarget) return;
 
+    setDeletingConversation(true);
+    setDeleteError("");
     try {
       await deleteConversation(deleteTarget.id);
       setConversations((prev) => prev.filter((c) => c.id !== deleteTarget.id));
       if (activeConversationId === deleteTarget.id) {
         startNewConsult();
       }
+      setDeleteTarget(null);
     } catch (err) {
       console.error("Failed to delete conversation:", err);
+      setDeleteError(labels.deleteError);
     } finally {
-      setDeleteTarget(null);
+      setDeletingConversation(false);
     }
   }
 
-  async function sendMessage(messageOverride?: string) {
+  async function sendMessage(messageOverride?: string, isRetry = false) {
     const trimmed = (messageOverride ?? input).trim();
-    if (!trimmed) return;
+    if (!trimmed || typing) return;
 
     const now = new Date().toLocaleTimeString("en-IN", {
       hour: "2-digit",
@@ -790,9 +805,14 @@ export default function ChatbotPage() {
       timestamp: now,
     };
 
-    setMessages((prev) => [...prev, userMsg]);
-    setInput("");
-    if (textareaRef.current) {
+    if (!isRetry) {
+      setMessages((prev) => [...prev, userMsg]);
+      setRetryText(null);
+      setInput("");
+    }
+    setChatError("");
+    setConversationRetryId(null);
+    if (!isRetry && textareaRef.current) {
       textareaRef.current.style.height = "auto";
     }
     setTyping(true);
@@ -824,21 +844,66 @@ export default function ChatbotPage() {
         };
         setMessages((prev) => [...prev, aiMsg]);
       }
+      setRetryText(null);
     } catch (error) {
       console.error("Chat Error:", error);
-      const errorMsg: ChatMessage = {
-        id: `err-${Date.now()}`,
-        role: "ai",
-        type: "text",
-        text: "I couldn't process your request right now. Please check your network connection or try logging in again.",
-        timestamp: new Date().toLocaleTimeString("en-IN", {
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-      };
-      setMessages((prev) => [...prev, errorMsg]);
+      setChatError(labels.sendError);
+      setRetryText(trimmed);
     } finally {
       setTyping(false);
+    }
+  }
+
+  function toggleVoiceInput() {
+    if (speechRecognitionRef.current) {
+      speechRecognitionRef.current.stop();
+      return;
+    }
+
+    const Recognition = window.SpeechRecognition ?? window.webkitSpeechRecognition;
+    if (!Recognition) {
+      setChatError(labels.voiceUnavailable);
+      return;
+    }
+
+    setChatError("");
+    const recognition = new Recognition();
+    recognition.lang = lang === "hi" ? "hi-IN" : "en-IN";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.onresult = (event) => {
+      let transcript = "";
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        transcript += event.results[index]?.[0]?.transcript ?? "";
+      }
+
+      const recognizedText = transcript.trim();
+      if (recognizedText) {
+        setInput((current) => `${current.trimEnd()}${current.trim() ? " " : ""}${recognizedText}`);
+        textareaRef.current?.focus();
+      }
+    };
+    recognition.onerror = (event) => {
+      console.error("Voice input error:", event.error);
+      setChatError(labels.voiceError);
+      setMicActive(false);
+    };
+    recognition.onend = () => {
+      setMicActive(false);
+      if (speechRecognitionRef.current === recognition) {
+        speechRecognitionRef.current = null;
+      }
+    };
+
+    speechRecognitionRef.current = recognition;
+    try {
+      recognition.start();
+      setMicActive(true);
+    } catch (error) {
+      console.error("Failed to start voice input:", error);
+      speechRecognitionRef.current = null;
+      setMicActive(false);
+      setChatError(labels.voiceError);
     }
   }
 
@@ -913,10 +978,9 @@ export default function ChatbotPage() {
 
   return (
     <div
-      className="flex h-screen overflow-hidden transition-colors"
+      className="krishi-chat-shell flex h-screen overflow-hidden transition-colors"
       style={{
         fontFamily: "'Inter', sans-serif",
-        background: "var(--chat-gradient)",
       }}
     >
       {/* ── Sidebar overlay on mobile ── */}
@@ -936,6 +1000,7 @@ export default function ChatbotPage() {
       {/* ── Left Sidebar ── */}
       <aside
         className={`
+          chat-sidebar
           fixed md:relative z-40 md:z-auto
           h-full flex flex-col
           transition-transform duration-300
@@ -944,8 +1009,6 @@ export default function ChatbotPage() {
         style={{
           width: "280px",
           minWidth: "280px",
-          background: "#1a1c14",
-          borderRight: "1px solid rgba(255,255,255,0.07)",
         }}
       >
         {/* Logo */}
@@ -987,7 +1050,7 @@ export default function ChatbotPage() {
         <div className="px-4 pt-5 pb-3">
           <button
             onClick={startNewConsult}
-            className="w-full flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-opacity hover:opacity-90 active:scale-[0.98]"
+            className="chat-new-button w-full flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium transition-opacity hover:opacity-90 active:scale-[0.98]"
             style={{
               background: "var(--accent)",
               color: "#fff",
@@ -1013,7 +1076,23 @@ export default function ChatbotPage() {
             {labels.recentHistory}
           </p>
           <div className="flex flex-col gap-1">
-            {conversations.length === 0 ? (
+            {conversationError ? (
+              <div className="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-sm text-white/70" role="alert">
+                <p>{conversationError}</p>
+                <button
+                  type="button"
+                  onClick={() => loadConversations()}
+                  className="mt-2 text-xs font-semibold text-[var(--accent)] hover:underline"
+                >
+                  {labels.retry}
+                </button>
+              </div>
+            ) : loadingConversations && conversations.length === 0 ? (
+              <div className="flex items-center justify-center gap-2 px-3 py-4 text-xs text-white/45" role="status">
+                <Loader2 size={14} className="animate-spin" />
+                {labels.loadingHistory}
+              </div>
+            ) : conversations.length === 0 ? (
               <div
                 className="px-3 py-4 text-center"
                 style={{
@@ -1022,14 +1101,14 @@ export default function ChatbotPage() {
                   fontFamily: "'DM Mono', monospace",
                 }}
               >
-                No saved consultations
+                {labels.noHistory}
               </div>
             ) : (
               conversations.map((c) => (
                 <div
                   key={c.id}
-                  onClick={() => selectConversation(c.id)}
-                  className="group relative w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-left cursor-pointer transition-colors hover:bg-white/5"
+                  className="chat-history-item group relative w-full flex items-center gap-2 rounded-xl transition-colors hover:bg-white/5"
+                  data-active={activeConversationId === c.id}
                   style={{
                     background:
                       activeConversationId === c.id
@@ -1041,51 +1120,55 @@ export default function ChatbotPage() {
                         : "1px solid transparent",
                   }}
                 >
-                  <div
-                    className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
-                    style={{
-                      background:
-                        activeConversationId === c.id
-                          ? "rgba(122,182,72,0.2)"
-                          : "rgba(255,255,255,0.06)",
-                    }}
+                  <button
+                    type="button"
+                    onClick={() => selectConversation(c.id)}
+                    className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2.5 text-left"
+                    aria-pressed={activeConversationId === c.id}
                   >
-                    <MessageSquare
-                      size={13}
-                      color={activeConversationId === c.id ? "var(--accent)" : "rgba(255,255,255,0.4)"}
-                    />
-                  </div>
-                  <div className="min-w-0 flex-1 pr-12">
-                    <p
-                      className="truncate"
+                    <div
+                      className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0"
                       style={{
-                        fontSize: "0.85rem",
-                        fontWeight: 500,
-                        color: activeConversationId === c.id ? "#fff" : "rgba(255,255,255,0.65)",
+                        background:
+                          activeConversationId === c.id
+                            ? "rgba(122,182,72,0.2)"
+                            : "rgba(255,255,255,0.06)",
                       }}
                     >
-                      {c.title}
-                    </p>
-                    <p
-                      style={{
-                        fontSize: "0.72rem",
-                        color: "rgba(255,255,255,0.3)",
-                        fontFamily: "'DM Mono', monospace",
-                      }}
-                    >
-                      <Clock size={9} className="inline mr-1" />
-                      {formatSublabel(c.updated_at)}
-                    </p>
-                  </div>
+                      <MessageSquare
+                        size={13}
+                        color={activeConversationId === c.id ? "var(--accent)" : "rgba(255,255,255,0.4)"}
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 pr-8">
+                      <p
+                        className="truncate"
+                        style={{
+                          fontSize: "0.85rem",
+                          fontWeight: 500,
+                          color: activeConversationId === c.id ? "#fff" : "rgba(255,255,255,0.65)",
+                        }}
+                      >
+                        {c.title}
+                      </p>
+                      <p
+                        style={{
+                          fontSize: "0.72rem",
+                          color: "rgba(255,255,255,0.3)",
+                          fontFamily: "'DM Mono', monospace",
+                        }}
+                      >
+                        <Clock size={9} className="inline mr-1" />
+                        {formatSublabel(c.updated_at)}
+                      </p>
+                    </div>
+                  </button>
 
                   <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleDeleteConversation(c.id);
-                    }}
+                    onClick={() => handleDeleteConversation(c.id)}
                     className="absolute right-2 flex h-10 w-10 items-center justify-center rounded-lg text-white/40 transition-colors hover:bg-white/10 hover:text-white"
-                    title="Delete consultation"
-                    aria-label="Delete consultation"
+                    title={labels.deleteConversation}
+                    aria-label={labels.deleteConversation}
                   >
                     <Trash2 size={15} />
                   </button>
@@ -1100,6 +1183,15 @@ export default function ChatbotPage() {
           className="px-4 py-4 flex flex-col gap-2"
           style={{ borderTop: "1px solid rgba(255,255,255,0.07)" }}
         >
+          {user && (
+            <div className="chat-profile">
+              <div className="chat-profile__avatar" aria-hidden="true">{userInitial}</div>
+              <div className="min-w-0">
+                <p className="chat-profile__name truncate">{user.name}</p>
+                <p className="chat-profile__email truncate">{user.email}</p>
+              </div>
+            </div>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
@@ -1168,11 +1260,9 @@ export default function ChatbotPage() {
 
         {/* Chat header */}
         <header
-          className="flex items-center gap-4 px-5 py-3.5 flex-shrink-0"
+          className="chat-header flex items-center gap-4 px-5 py-3.5 flex-shrink-0"
           style={{
-            background: "var(--card)",
             borderBottom: "1px solid var(--border)",
-            boxShadow: "0 1px 0 var(--border)",
           }}
         >
           <div className="flex items-center gap-3">
@@ -1181,35 +1271,26 @@ export default function ChatbotPage() {
               className="md:hidden"
               onClick={() => setSidebarOpen(true)}
               style={{ color: "var(--foreground)" }}
+              aria-label={labels.openHistory}
             >
               <Menu size={20} />
             </button>
 
             <div
-              className="w-9 h-9 rounded-full flex items-center justify-center"
+              className="chat-header__icon w-9 h-9 rounded-full flex items-center justify-center"
               style={{ background: "var(--accent)", color: "var(--accent-foreground)" }}
             >
               <Leaf size={16} />
             </div>
             <div>
-              <p
-                style={{
-                  fontFamily: "'DM Mono', monospace",
-                  fontSize: "0.82rem",
-                  fontWeight: 500,
-                  color: "var(--foreground)",
-                  letterSpacing: "0.01em",
-                }}
-              >
-                {labels.online}
-              </p>
-              <p
-                style={{
-                  fontSize: "0.72rem",
-                  color: "var(--muted-foreground)",
-                  fontFamily: "'DM Mono', monospace",
-                }}
-              >
+              <div className="flex items-center gap-2">
+                <p className="chat-header__title">{labels.krishi}</p>
+                <span className="chat-presence">
+                  <span className="chat-presence__dot" />
+                  {labels.online}
+                </span>
+              </div>
+              <p className="chat-header__subtitle">
                 {lang === "en" ? "Powered by LLM · Agronomic AI" : "LLM द्वारा संचालित · कृषि AI"}
               </p>
             </div>
@@ -1222,7 +1303,7 @@ export default function ChatbotPage() {
               style={{
                 border: "1px solid var(--border)",
               }}
-              aria-label="Toggle Theme"
+              aria-label={labels.themeToggle}
             >
               {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
             </button>
@@ -1231,42 +1312,34 @@ export default function ChatbotPage() {
 
         {/* Message stream */}
         <div
-          className="flex-1 overflow-y-auto px-5 md:px-8 py-6"
+          className="chat-stream flex-1 overflow-y-auto px-5 md:px-8 py-6"
           style={{ scrollbarWidth: "thin", scrollbarColor: "var(--border) transparent" }}
         >
-          <div className="max-w-3xl mx-auto h-full">
-            {messages.length === 0 && !typing ? (
+          <div className="chat-stream__inner max-w-3xl mx-auto h-full">
+            {loadingMessages ? (
+              <div className="chat-loading-state" role="status">
+                <Loader2 size={18} className="animate-spin" />
+                {labels.loadingConversation}
+              </div>
+            ) : messages.length === 0 && !typing && !chatError ? (
               <div className="flex h-full min-h-[420px] items-center justify-center">
                 <div
-                  className="w-full max-w-xl rounded-[28px] border p-8 text-center shadow-lg transition-colors"
+                  className="chat-empty-card w-full max-w-xl rounded-[28px] border p-8 text-center shadow-lg transition-colors"
                   style={{
                     background: "var(--chat-empty-card-bg)",
                     borderColor: "var(--border)",
                   }}
                 >
                   <div
-                    className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full shadow-md"
-                    style={{ background: "var(--primary)", color: "var(--primary-foreground)" }}
+                    className="chat-empty-card__icon mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full shadow-md"
+                    style={{ color: "var(--primary-foreground)" }}
                   >
                     <Leaf size={24} />
                   </div>
-                  <h3
-                    style={{
-                      fontSize: "1.15rem",
-                      fontWeight: 700,
-                      color: "var(--foreground)",
-                      marginBottom: "0.45rem",
-                    }}
-                  >
+                  <h3 className="chat-empty-card__title">
                     {lang === "en" ? "How can Krishi AI help you today?" : "आज कृषि AI आपकी किस तरह मदद कर सकता है?"}
                   </h3>
-                  <p
-                    style={{
-                      fontSize: "0.92rem",
-                      lineHeight: 1.7,
-                      color: "var(--muted-foreground)",
-                    }}
-                  >
+                  <p className="chat-empty-card__description">
                     {lang === "en"
                       ? "Ask about crops, soil, pests, irrigation, or upload a photo for quick guidance."
                       : "फसल, मिट्टी, कीट, सिंचाई के बारे में पूछें या त्वरित मार्गदर्शन के लिए फोटो अपलोड करें।"}
@@ -1276,7 +1349,7 @@ export default function ChatbotPage() {
                       <button
                         key={chip.label}
                         onClick={() => handleEmptyStatePrompt(chip.prompt)}
-                        className="rounded-full px-3 py-1.5 text-sm transition-colors"
+                        className="chat-prompt-chip rounded-full px-3 py-1.5 text-sm transition-colors"
                         style={{
                           background: "var(--secondary)",
                           color: "var(--accent)",
@@ -1292,9 +1365,29 @@ export default function ChatbotPage() {
             ) : (
               <>
                 {messages.map((msg) => (
-                  <MessageBubble key={msg.id} msg={msg} lang={lang} labels={labels} />
+                  <MessageBubble key={msg.id} msg={msg} lang={lang} labels={labels} userInitial={userInitial} />
                 ))}
-                {typing && <TypingIndicator />}
+                {chatError && (
+                  <div className="chat-error-state" role="alert" aria-live="assertive">
+                    <AlertTriangle size={17} className="shrink-0" />
+                    <p className="flex-1">{chatError}</p>
+                    {(retryText || conversationRetryId !== null) && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          conversationRetryId !== null
+                            ? selectConversation(conversationRetryId)
+                            : retryText && sendMessage(retryText, true)
+                        }
+                        disabled={typing}
+                        className="chat-error-state__retry"
+                      >
+                        {labels.retry}
+                      </button>
+                    )}
+                  </div>
+                )}
+                {typing && <TypingIndicator label={labels.typing} />}
               </>
             )}
             <div ref={bottomRef} />
@@ -1303,9 +1396,8 @@ export default function ChatbotPage() {
 
         {/* Input bar */}
         <div
-          className="flex-shrink-0 px-5 md:px-8 py-4 transition-colors"
+          className="chat-composer-area flex-shrink-0 px-5 md:px-8 py-4 transition-colors"
           style={{
-            background: "var(--chat-input-bg)",
             borderTop: "1px solid var(--border)",
           }}
         >
@@ -1315,7 +1407,7 @@ export default function ChatbotPage() {
                 <button
                   key={suggestion}
                   onClick={() => sendMessage(suggestion)}
-                  className="rounded-full border px-3 py-2 text-left text-sm transition-all hover:-translate-y-0.5"
+                  className="chat-suggestion rounded-full border px-3 py-2 text-left text-sm transition-all hover:-translate-y-0.5"
                   style={{
                     background: "var(--chat-suggestion-bg)",
                     borderColor: "var(--chat-suggestion-border)",
@@ -1328,7 +1420,7 @@ export default function ChatbotPage() {
             </div>
 
             <div
-              className="flex items-end gap-2 px-4 py-3 rounded-2xl transition-shadow shadow-sm focus-within:ring-1 focus-within:ring-[var(--accent)]"
+              className="chat-composer flex items-end gap-2 px-4 py-3 rounded-2xl transition-shadow shadow-sm focus-within:ring-1 focus-within:ring-[var(--accent)]"
               style={{
                 background: "var(--card)",
                 border: "1.5px solid var(--border)",
@@ -1340,11 +1432,15 @@ export default function ChatbotPage() {
                 type="file"
                 accept="image/*"
                 className="hidden"
+                disabled={typing}
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
                   const fileName = file.name;
                   e.target.value = "";
+                  setChatError("");
+                  setRetryText(null);
+                  setConversationRetryId(null);
 
                   const now = new Date().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
                   setMessages((prev) => [
@@ -1368,6 +1464,7 @@ export default function ChatbotPage() {
                     }
                   } catch (err) {
                     console.error("Image upload send error:", err);
+                    setChatError(labels.imageError);
                   } finally {
                     setTyping(false);
                   }
@@ -1375,7 +1472,8 @@ export default function ChatbotPage() {
               />
               <button
                 onClick={() => fileRef.current?.click()}
-                className="flex-shrink-0 self-end w-10 h-10 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--secondary)]"
+                disabled={typing}
+                className="chat-composer__action flex-shrink-0 self-end w-10 h-10 rounded-lg flex items-center justify-center transition-colors hover:bg-[var(--secondary)]"
                 title={labels.attach}
                 style={{ color: "var(--muted-foreground)" }}
               >
@@ -1392,6 +1490,7 @@ export default function ChatbotPage() {
                 }}
                 onKeyDown={handleKeyDown}
                 placeholder={labels.placeholder}
+                aria-label={labels.placeholder}
                 className="flex-1 resize-none outline-none bg-transparent"
                 style={{
                   color: "var(--foreground)",
@@ -1407,9 +1506,12 @@ export default function ChatbotPage() {
 
               {/* Mic */}
               <button
-                onClick={() => setMicActive((v) => !v)}
-                className="flex-shrink-0 self-end w-10 h-10 rounded-lg flex items-center justify-center transition-colors"
-                title={labels.voice}
+                onClick={toggleVoiceInput}
+                disabled={typing}
+                className="chat-composer__action flex-shrink-0 self-end w-10 h-10 rounded-lg flex items-center justify-center transition-colors"
+                title={micActive ? labels.stopVoice : labels.voice}
+                aria-label={micActive ? labels.stopVoice : labels.voice}
+                aria-pressed={micActive}
                 style={{
                   color: micActive ? "#fff" : "var(--muted-foreground)",
                   background: micActive ? "var(--accent)" : "transparent",
@@ -1421,8 +1523,9 @@ export default function ChatbotPage() {
               {/* Send */}
               <button
                 onClick={() => sendMessage()}
-                disabled={!hasInput}
-                className="flex-shrink-0 self-end w-10 h-10 rounded-lg flex items-center justify-center transition-all enabled:hover:opacity-90 enabled:shadow-sm disabled:opacity-35 disabled:cursor-not-allowed"
+                disabled={!hasInput || typing}
+                className="chat-composer__send flex-shrink-0 self-end w-10 h-10 rounded-lg flex items-center justify-center transition-all enabled:hover:opacity-90 enabled:shadow-sm disabled:opacity-35 disabled:cursor-not-allowed"
+                aria-label={lang === "en" ? "Send message" : "संदेश भेजें"}
                 style={{
                   background: hasInput ? "var(--accent)" : "var(--muted)",
                   color: hasInput ? "#fff" : "var(--muted-foreground)",
@@ -1449,18 +1552,35 @@ export default function ChatbotPage() {
         </div>
       </div>
 
-      <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+      <AlertDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => {
+          if (!open && !deletingConversation) {
+            setDeleteTarget(null);
+            setDeleteError("");
+          }
+        }}
+      >
         <AlertDialogContent className="border border-border bg-[var(--card)] text-[var(--foreground)] sm:max-w-[28rem]">
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete conversation?</AlertDialogTitle>
+            <AlertDialogTitle>{labels.deleteTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently remove {deleteTarget?.title ?? "this conversation"} from your recent history.
+              {labels.deleteDescription.replace("{{title}}", deleteTarget?.title ?? labels.noHistory)}
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {deleteError && (
+            <p className="text-sm text-destructive" role="alert" aria-live="assertive">
+              {deleteError}
+            </p>
+          )}
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmDeleteConversation} className="bg-red-600 text-white hover:bg-red-700">
-              Delete
+            <AlertDialogCancel disabled={deletingConversation}>{labels.cancel}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDeleteConversation}
+              disabled={deletingConversation}
+              className="bg-red-600 text-white hover:bg-red-700"
+            >
+              {deletingConversation ? <Loader2 className="size-4 animate-spin" /> : labels.delete}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

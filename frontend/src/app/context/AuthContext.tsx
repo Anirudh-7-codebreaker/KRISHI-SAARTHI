@@ -68,12 +68,9 @@ function writeAuthStorage(state: AuthState, persist: boolean) {
   window.localStorage.removeItem(AUTH_STORAGE_KEY);
   window.sessionStorage.removeItem(AUTH_SESSION_KEY);
 
-  // Default to sessionStorage to prevent persistent XSS exposure of tokens in localStorage
-  if (persist) {
-    window.sessionStorage.setItem(AUTH_SESSION_KEY, serialized);
-  } else {
-    window.sessionStorage.setItem(AUTH_SESSION_KEY, serialized);
-  }
+  const storage = persist ? window.localStorage : window.sessionStorage;
+  const key = persist ? AUTH_STORAGE_KEY : AUTH_SESSION_KEY;
+  storage.setItem(key, serialized);
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {

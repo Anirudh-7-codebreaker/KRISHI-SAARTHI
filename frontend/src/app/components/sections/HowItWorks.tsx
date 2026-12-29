@@ -28,7 +28,7 @@ export function HowItWorks() {
   const { t } = useTranslation();
 
   return (
-    <section id="how-it-works" className="py-14 md:py-20" style={{ background: "var(--section-bg)" }}>
+    <section id="how-it-works" className="landing-section" style={{ background: "var(--section-bg)" }}>
       <div className="max-w-6xl mx-auto px-6 md:px-12 grid md:grid-cols-2 gap-16 items-center">
         <div>
           <span
@@ -43,6 +43,7 @@ export function HowItWorks() {
             {t("howItWorks.howItWorks")}
           </span>
           <h2
+            className="landing-section__heading"
             style={{
               fontFamily: "'Playfair Display', serif",
               fontSize: "clamp(1.8rem, 3.5vw, 2.8rem)",
@@ -54,7 +55,7 @@ export function HowItWorks() {
             }}
           >
             {t("howItWorks.titlePart1")}
-            <br />in Three Steps
+            <br />
             {t("howItWorks.titlePart2")}
           </h2>
 
@@ -66,7 +67,7 @@ export function HowItWorks() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: i * 0.12 }}
-                className="flex gap-5"
+                className="process-step flex gap-5"
               >
                 <div
                   className="flex-shrink-0 w-12 h-12 rounded-2xl flex items-center justify-center"

@@ -1,10 +1,13 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import argparse
 from pathlib import Path
 
 from .sementic import (
     DEFAULT_COLLECTION,
+    DEFAULT_MAX_TOKENS,
+    DEFAULT_OCR_LANGUAGES,
+    DEFAULT_OVERLAP_TOKENS,
     DEFAULT_PERSIST_DIRECTORY,
     SemanticSearch,
 )
@@ -25,26 +28,32 @@ def main() -> None:
         help=f"Chroma collection to add documents to (default: {DEFAULT_COLLECTION}).",
     )
     parser.add_argument(
-        "--chunk-size",
+        "--max-tokens",
         type=int,
-        default=1000,
-        help="Maximum approximate characters per text chunk (default: 1000).",
+        default=DEFAULT_MAX_TOKENS,
+        help=f"Maximum MiniLM tokens per child chunk incl. header (default: {DEFAULT_MAX_TOKENS}).",
     )
     parser.add_argument(
-        "--overlap",
+        "--overlap-tokens",
         type=int,
-        default=150,
-        help="Approximate characters shared between chunks (default: 150).",
+        default=DEFAULT_OVERLAP_TOKENS,
+        help=f"Sentence-aligned overlap in tokens (default: {DEFAULT_OVERLAP_TOKENS}).",
+    )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=64,
+        help="Embedding/upsert batch size (default: 64).",
     )
     parser.add_argument(
         "--ocr-language",
-        default="eng",
-        help="Installed Tesseract languages, e.g. eng or eng+hin (default: eng).",
+        default=DEFAULT_OCR_LANGUAGES,
+        help=f"Installed Tesseract languages (default: {DEFAULT_OCR_LANGUAGES}).",
     )
     parser.add_argument(
         "--no-ocr",
         action="store_true",
-        help="Do not OCR embedded PDF images; only index selectable PDF text.",
+        help="Do not OCR scanned/corrupted-Unicode pages.",
     )
     args = parser.parse_args()
 
@@ -56,9 +65,7 @@ def main() -> None:
         pdf_paths = [args.path]
     elif args.path.is_dir():
         pdf_paths = sorted(
-            path
-            for path in args.path.rglob("*")
-            if path.is_file() and path.suffix.lower() == ".pdf"
+            p for p in args.path.rglob("*") if p.is_file() and p.suffix.lower() == ".pdf"
         )
     else:
         parser.error(f"Path is not a file or directory: {args.path}")
@@ -71,17 +78,18 @@ def main() -> None:
     for pdf_path in pdf_paths:
         chunks = search.add_pdf(
             pdf_path,
-            chunk_size=args.chunk_size,
-            overlap=args.overlap,
+            max_tokens=args.max_tokens,
+            overlap_tokens=args.overlap_tokens,
             ocr_images=not args.no_ocr,
             ocr_languages=args.ocr_language,
+            batch_size=args.batch_size,
         )
         total_chunks += chunks
         print(f"Indexed {chunks} chunks: {pdf_path}")
 
     print(
         f"Done: indexed {total_chunks} chunks from {len(pdf_paths)} PDF(s) "
-        f"into collection {args.collection!r}."
+        f"into collection {args.collection!r} (total in collection: {search.count()})."
     )
     print(f"Database directory: {DEFAULT_PERSIST_DIRECTORY}")
 

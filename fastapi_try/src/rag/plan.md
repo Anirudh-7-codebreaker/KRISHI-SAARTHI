@@ -1,6 +1,8 @@
 ﻿# RAG Extraction, Chunking & Retrieval Plan — `myoj_1.pdf` & `myoj_2.pdf` ("मेरी योजना")
 
-> **Status:** Analysis & benchmark complete. **Stopped before building the new ChromaDB index** (`krishi_knowledge_v2`) awaiting approval. No existing ChromaDB collection or repository code was modified.
+> **Status:** This plan records the earlier extraction analysis. Implementation is now underway in the existing RAG module. Ingestion builds a separate staging collection and switches the active manifest only after validation; an existing collection is never deleted.
+>
+> **Evaluation caveat:** The earlier 40-query benchmark table below has no corresponding query/ground-truth file or evaluation script in the repository, so those figures are historical and are not independently reproducible from the checked-in workspace.
 
 ---
 
@@ -59,6 +61,8 @@
 ---
 
 ## 4. Chunking Strategy Comparison & 40-Query Retrieval Benchmark
+
+**Reproduced baseline smoke check (current workspace):** The existing pipeline extracted 5,342 chunks from both PDFs in 322.4 seconds. Of the three language examples in the user-provided task (all targeting PMFBY), the old hybrid retrieval returned PMFBY at ranks 4, 1, and outside the top five for Hindi, English, and Hinglish respectively: smoke Recall@5 **66.7%**, MRR **0.417**. This is a three-query smoke check, not a replacement for the missing 40-query benchmark. The run also emitted a 163-token MiniLM sequence warning, confirming that some chunks exceeded the model limit.
 
 Evaluated on all **385 extracted schemes** with **40 verified queries** (**15 Hindi**, **13 English**, **12 Hinglish**), each mapped to ground-truth scheme IDs (40/40 targets verified present).
 Embedding model tested: `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (cached locally; **`max_seq_length = 128` tokens**).
@@ -176,12 +180,6 @@ Allowed `source_quality` values: `kruti_clean`, `ocr_eng_hin`, `unicode_verified
 
 ---
 
-## 9. Recommended Next Steps (Awaiting Approval)
+## 9. Implementation Status
 
-1. **Approve Strategy D (token-aware parent-child, ≤110 tokens incl. header & special tokens, hard word fallback so `>128 tok = 0%`)** with **weighted Hybrid RRF (`w_dense=1.0, w_bm25=0.35`)** and **cross-reference linking** (`"के समान"` → attach referenced scheme).
-2. Decide whether to:
-   - Build **`krishi_knowledge_v2`** right away with the cached **`paraphrase-multilingual-MiniLM-L12-v2`** (fast, zero download), **or**
-   - First download & benchmark **`BAAI/bge-m3`** (~2.2 GB) and/or a reranker on the same 40 queries.
-3. Implement the clean pipeline in `fastapi_try\src\rag\sementic.py` + `ingest.py` + `search.py` (with unit tests for Kruti Dev `010`/`013`/`016` + `$`→`+`, token limits, table/cross-page stitching, OCR separation, and idempotent upsert/stale-delete), keeping the existing `krishi_knowledge` collection untouched.
-4. Update `fastapi_try\requirement.txt` with `pdfplumber`, `krutidev-unicode`, and `rank-bm25`.
-5. Run the full ingestion into **`krishi_knowledge_v2`** and re-verify the 40-query benchmark on the persisted ChromaDB collection.
+The user has authorized implementation. The previous “awaiting approval” checklist is superseded. See `docs/implementation_report.md` for the final implementation status, reproducible commands, measurements, deployment notes, and remaining evaluation limitations.

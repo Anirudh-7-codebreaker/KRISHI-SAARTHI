@@ -5,11 +5,11 @@ import { useTranslation } from "react-i18next";
 
 const HERO_IMG = "https://images.unsplash.com/photo-1774631678816-b2578c2b6cff?w=1800&h=900&fit=crop&auto=format";
 
-const stats = [
-  { value: "No.1", labelKey: "hero.stats.aiPowered" },
-  { value: "95%", labelKey: "hero.stats.accuracy" },
-  { value: "Make 2x", labelKey: "hero.stats.cropYield" },
-  { value: "Uttrakhand", labelKey: "hero.stats.agriBooster" },
+const highlights = [
+  "hero.highlights.cropAdvice",
+  "hero.highlights.pestSupport",
+  "hero.highlights.soilAdvice",
+  "hero.highlights.languages",
 ];
 
 export function Hero() {
@@ -17,7 +17,7 @@ export function Hero() {
   const { t } = useTranslation();
 
   return (
-    <section className="relative min-h-screen flex flex-col pt-20">
+    <section className="hero-section relative min-h-screen flex flex-col pt-20">
       <div
         className="absolute inset-0 z-0"
         style={{
@@ -77,7 +77,7 @@ export function Hero() {
             className="hidden md:block"
           >
             <div
-              className="rounded-2xl overflow-hidden shadow-2xl p-6 max-w-[380px] ml-auto"
+              className="hero-preview-card rounded-2xl overflow-hidden shadow-2xl p-6 max-w-[380px] ml-auto"
               style={{
                 background: "rgba(255,255,255,0.08)",
                 backdropFilter: "blur(20px)",
@@ -106,13 +106,15 @@ export function Hero() {
               </div>
 
               <div className="flex items-center gap-2 mt-4 px-3 py-2 rounded-xl bg-white/5 border border-white/10">
-                <input
+                <button
+                  type="button"
                   onClick={() => navigate("/chat")}
-                  readOnly
-                  placeholder={t("hero.askPlaceholder")}
-                  className="bg-transparent border-none outline-none text-white/60 text-xs flex-1"
-                />
-                <ChevronRight size={16} className="text-[var(--accent)]" />
+                  aria-label={t("hero.askPlaceholder")}
+                  className="flex w-full items-center gap-2 text-left text-white/60 text-xs"
+                >
+                  <span className="flex-1">{t("hero.askPlaceholder")}</span>
+                  <ChevronRight size={16} className="text-[var(--accent)]" />
+                </button>
               </div>
             </div>
           </motion.div>
@@ -120,13 +122,12 @@ export function Hero() {
       </div>
 
       <div
-        className="relative md:absolute bottom-0 left-0 right-0 z-10 w-full bg-[#1a1c14]/85 backdrop-blur-md"
+        className="hero-highlight-bar relative md:absolute bottom-0 left-0 right-0 z-10 w-full bg-[#1a1c14]/85 backdrop-blur-md"
       >
         <div className="max-w-5xl mx-auto px-6 md:px-12 py-5 grid grid-cols-2 md:grid-cols-4 gap-6">
-          {stats.map((s) => (
-            <div key={s.labelKey} className="text-center">
-              <p className="font-serif text-2xl font-bold text-[#a5d67a]">{s.value}</p>
-              <p className="text-white/60 text-[10px] mt-1">{t(s.labelKey)}</p>
+          {highlights.map((key) => (
+            <div key={key} className="hero-highlight text-center text-[#a5d67a]">
+              {t(key)}
             </div>
           ))}
         </div>

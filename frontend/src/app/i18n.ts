@@ -18,7 +18,7 @@ i18n
       },
     },
     fallbackLng: 'en', // Fallback language if detection fails or a key is missing
-    debug: true, // Set to true for debugging in development. Remember to set to false for production.
+    debug: import.meta.env.DEV,
     interpolation: {
       escapeValue: false, // React already escapes by default
     },

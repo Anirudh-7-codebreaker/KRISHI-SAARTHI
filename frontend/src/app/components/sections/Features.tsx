@@ -33,7 +33,7 @@ export function Features() {
   const { t } = useTranslation();
 
   return (
-    <section id="features" className="py-14 md:py-20" style={{ background: "var(--section-bg)" }}>
+    <section id="features" className="landing-section" style={{ background: "var(--section-bg)" }}>
       <div className="max-w-6xl mx-auto px-6 md:px-12">
         <div className="text-center mb-16">
           <span
@@ -48,6 +48,7 @@ export function Features() {
             {t("features.whatWeOffer")}
           </span>
           <h2
+            className="landing-section__heading"
             style={{
               fontFamily: "'Playfair Display', serif",
               fontSize: "clamp(1.8rem, 3.5vw, 2.8rem)",
@@ -79,14 +80,14 @@ export function Features() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.5, delay: i * 0.08 }}
-              className="group rounded-2xl p-6 transition-shadow hover:shadow-lg"
+              className="feature-card group rounded-2xl p-6 transition-shadow hover:shadow-lg"
               style={{
                 background: "var(--card-bg)",
                 border: "1px solid var(--border)",
               }}
             >
               <div
-                className="w-11 h-11 rounded-xl flex items-center justify-center mb-4"
+                className="feature-card__icon flex items-center justify-center mb-4"
                 style={{ background: `${f.color}18` }}
               >
                 <f.icon size={22} color={f.color} />

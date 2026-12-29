@@ -33,7 +33,7 @@ export function About() {
   const { t } = useTranslation();
 
   return (
-    <section id="about" className="py-14 md:py-20" style={{ background: "var(--section-bg)" }}>
+    <section id="about" className="landing-section" style={{ background: "var(--background)" }}>
       <div className="max-w-6xl mx-auto px-6 md:px-12">
         <div className="grid md:grid-cols-2 gap-16 items-center">
           {/* Left: Mission text */}
@@ -46,7 +46,7 @@ export function About() {
             <span
               style={{
                 fontFamily: "'DM Mono', monospace",
-                fontSize: "1.75rem",
+                fontSize: "0.75rem",
                 letterSpacing: "0.1em",
                 color: "var(--accent)",
                 textTransform: "uppercase",
@@ -55,6 +55,7 @@ export function About() {
               {t("about.aboutUs")}
             </span>
             <h2
+              className="landing-section__heading"
               style={{
                 fontFamily: "'Playfair Display', serif",
                 fontSize: "clamp(1.8rem, 3.5vw, 2.8rem)",
@@ -110,7 +111,7 @@ export function About() {
                 whileInView={{ opacity: 1, x: 0 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: i * 0.1 }}
-                className="flex gap-4 items-start p-4 rounded-2xl"
+                className="about-pillar flex gap-4 items-start p-4 rounded-2xl"
                 style={{ background: "var(--card-bg)", border: "1px solid var(--border)" }}
               >
                 <div

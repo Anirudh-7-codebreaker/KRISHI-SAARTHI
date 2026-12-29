@@ -13,15 +13,17 @@ export default function LandingPage() {
   return (
     <I18nextProvider i18n={i18n}>
       <div
-        className="min-h-screen overflow-x-hidden"
+        className="landing-page min-h-screen overflow-x-hidden"
         style={{ fontFamily: "'Inter', sans-serif", background: "var(--background)" }}
       >
         <Navbar />
-        <Hero />
-        <Features />
-        <About />
-        <HowItWorks />
-        <CTA />
+        <main>
+          <Hero />
+          <Features />
+          <About />
+          <HowItWorks />
+          <CTA />
+        </main>
         <Footer />
       </div>
     </I18nextProvider>

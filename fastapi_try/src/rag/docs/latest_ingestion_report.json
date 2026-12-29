@@ -1,0 +1,154 @@
+{
+  "collection": "krishi_knowledge_v2_build_363c158c",
+  "logical_collection": "krishi_knowledge_v2",
+  "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "embedding_dimensions": 384,
+  "schema_version": 2,
+  "ingestion_version": "2.1.0",
+  "max_child_tokens": 110,
+  "overlap_tokens": 12,
+  "files": [
+    "myoj_1.pdf",
+    "myoj_2.pdf"
+  ],
+  "chunks": 3931,
+  "parents": 432,
+  "sources": 2,
+  "scheme_parents": 386,
+  "quality_counts": {
+    "kruti_clean": 425,
+    "ocr_eng_hin": 6,
+    "needs_review": 1
+  },
+  "index_audit": {
+    "indexed_scheme_names": 385,
+    "extracted_scheme_parents": 386,
+    "mapped_extracted_scheme_parents": 386,
+    "exact_name_matches": 212,
+    "unmatched_index_names": 173,
+    "unmatched_extracted_names": 174,
+    "unmapped_extracted_scheme_parents": 0,
+    "department_count_mismatches": [
+      {
+        "department_serial": 2,
+        "department": "सैनिक कल्याण विभाग",
+        "indexed": 20,
+        "extracted": 18
+      },
+      {
+        "department_serial": 7,
+        "department": "उत्तराखण्ड भवन एवं अन्य सन्निर्माण कर्मकार कल्याण बोर्ड (BOCW)",
+        "indexed": 16,
+        "extracted": 15
+      },
+      {
+        "department_serial": 9,
+        "department": "गृह (पुलिस) विभाग",
+        "indexed": 13,
+        "extracted": 9
+      },
+      {
+        "department_serial": 12,
+        "department": "माध्यमिक शिक्षा विभाग समग्र शिक्षा परियोजना",
+        "indexed": 15,
+        "extracted": 16
+      },
+      {
+        "department_serial": 18,
+        "department": "युवा कल्याण एवं प्रान्तीय रक्षक दल विभाग",
+        "indexed": 8,
+        "extracted": 7
+      },
+      {
+        "department_serial": 20,
+        "department": "उत्तराखण्ड अन्तरिक्ष उपयोग केन्द्र (यू-सैक) उत्तराखण्ड विज्ञान शिक्षा एवं अनुसंधान केन्द्र उत्तराखण्ड राज्य विज्ञान एवं प्रौद्योगिकी परिषद",
+        "indexed": 15,
+        "extracted": 10
+      },
+      {
+        "department_serial": 21,
+        "department": "उत्तराखण्ड जैव प्रौद्योगिकी परिषद् हल्दी, पंतनगर (कृषि विभाग)",
+        "indexed": 0,
+        "extracted": 3
+      },
+      {
+        "department_serial": 22,
+        "department": "चिकित्सा स्वास्थ्य एवं चिकित्सा शिक्षा • विभाग चिकित्सा शिक्षा विभाग",
+        "indexed": 31,
+        "extracted": 28
+      },
+      {
+        "department_serial": 25,
+        "department": "सूक्ष्म, लघु, मध्यम उद्यम विभाग",
+        "indexed": 10,
+        "extracted": 13
+      },
+      {
+        "department_serial": 26,
+        "department": "खादी ग्रामोद्योग बोर्ड",
+        "indexed": 3,
+        "extracted": 2
+      },
+      {
+        "department_serial": 28,
+        "department": "ऊर्जा विभाग (उरेड़ा) यू0पी0सी0एल0",
+        "indexed": 4,
+        "extracted": 5
+      },
+      {
+        "department_serial": 30,
+        "department": "ग्राम्य विकास विभाग",
+        "indexed": 2,
+        "extracted": 5
+      },
+      {
+        "department_serial": 33,
+        "department": "उद्यान विभाग",
+        "indexed": 25,
+        "extracted": 27
+      },
+      {
+        "department_serial": 45,
+        "department": "राजस्व विभाग",
+        "indexed": 21,
+        "extracted": 18
+      },
+      {
+        "department_serial": 48,
+        "department": "निर्वाचन आयोग",
+        "indexed": 0,
+        "extracted": 1
+      },
+      {
+        "department_serial": 49,
+        "department": "सूचना प्रौद्योगिकी (ITDA)",
+        "indexed": 1,
+        "extracted": 3
+      },
+      {
+        "department_serial": 51,
+        "department": "नागरिक उड्डयन विभाग",
+        "indexed": 0,
+        "extracted": 1
+      },
+      {
+        "department_serial": 53,
+        "department": "उत्तराखण्ड सूचना आयोग",
+        "indexed": 0,
+        "extracted": 1
+      },
+      {
+        "department_serial": 54,
+        "department": "सेवा का अधिकार आयोग",
+        "indexed": 0,
+        "extracted": 1
+      },
+      {
+        "department_serial": 55,
+        "department": "उत्तराखण्ड लोक सेवा आयोग एवं अधीनस्थ सेवा चयन आयोग",
+        "indexed": 0,
+        "extracted": 2
+      }
+    ]
+  }
+}

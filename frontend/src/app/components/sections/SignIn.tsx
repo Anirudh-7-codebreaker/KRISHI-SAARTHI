@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import i18n from "../../i18n";
 import { I18nextProvider } from "react-i18next";
@@ -37,13 +37,18 @@ import { useAuth } from "../../context/AuthContext";
 
 function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { t } = useTranslation();
   const { signIn } = useAuth();
+  const isHindi = (i18n.resolvedLanguage ?? i18n.language).startsWith("hi");
+  const locationState = location.state as { registeredEmail?: string; registrationSuccess?: boolean } | null;
+  const registeredEmail = locationState?.registeredEmail ?? "";
+  const registrationSuccess = locationState?.registrationSuccess === true;
 
   // Form states
   const [phoneNumber, setPhoneNumber] = useState("");
   const [otp, setOtp] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(registeredEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
@@ -52,20 +57,9 @@ function Login() {
   const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [signedInName, setSignedInName] = useState("");
   const [error, setError] = useState("");
   const [activeTab, setActiveTab] = useState("email");
-
-  // Clear errors when changing tabs
-  useEffect(() => {
-    setError("");
-    setOtpSent(false);
-    setPhoneNumber("");
-    setOtp("");
-    setEmail("");
-    setPassword("");
-    setShowPassword(false);
-    setRememberMe(false);
-  }, [activeTab]);
 
   const isValidEmail = (value: string) => /\S+@\S+\.\S+/.test(value);
 
@@ -74,7 +68,7 @@ function Login() {
     e.preventDefault();
     if (!phoneNumber || phoneNumber.length < 10) {
       setError(
-        i18n.language === "en"
+        !isHindi
           ? "Please enter a valid 10-digit mobile number."
           : "कृपया एक वैध 10-अंकीय मोबाइल नंबर दर्ज करें।"
       );
@@ -94,7 +88,7 @@ function Login() {
     e.preventDefault();
     if (!otp || otp.length < 6) {
       setError(
-        i18n.language === "en"
+        !isHindi
           ? "Please enter the 6-digit OTP code."
           : "कृपया 6-अंकीय ओटीपी कोड दर्ज करें।"
       );
@@ -119,7 +113,7 @@ function Login() {
 
     if (!normalizedEmail || !password) {
       setError(
-        i18n.language === "en"
+        !isHindi
           ? "Please fill in all fields."
           : "कृपया सभी फ़ील्ड भरें।"
       );
@@ -128,18 +122,9 @@ function Login() {
 
     if (!isValidEmail(normalizedEmail)) {
       setError(
-        i18n.language === "en"
+        !isHindi
           ? "Please enter a valid email address."
           : "कृपया एक वैध ईमेल पता दर्ज करें।"
-      );
-      return;
-    }
-
-    if (password.length < 6) {
-      setError(
-        i18n.language === "en"
-          ? "Password must be at least 6 characters long."
-          : "पासवर्ड कम से कम 6 अक्षरों का होना चाहिए।"
       );
       return;
     }
@@ -153,8 +138,6 @@ function Login() {
         password,
       });
 
-      console.log(response);
-
       signIn(
         response.user,
         response.access_token,
@@ -163,19 +146,16 @@ function Login() {
         }
       );
 
+      setSignedInName(response.user.name);
       setSuccess(true);
 
       setTimeout(() => {
         navigate("/chat");
       }, 1200);
 
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-
-      setError(
-        err?.message ??
-        "Invalid email or password."
-      );
+      setError(err instanceof Error ? err.message : t("signIn.genericError"));
 
     } finally {
       setLoading(false);
@@ -198,17 +178,16 @@ function Login() {
 
   // Inline language change handler
   const toggleLanguage = () => {
-    const nextLang = i18n.language === "en" ? "hi" : "en";
+    const nextLang = isHindi ? "en" : "hi";
     i18n.changeLanguage(nextLang);
   };
 
   return (
     <I18nextProvider i18n={i18n}>
       <div
-        className="min-h-screen w-full relative flex items-center justify-center p-4 md:p-8 overflow-hidden select-none"
+        className="auth-page w-full relative flex items-center justify-center overflow-hidden"
         style={{
           fontFamily: "'Inter', sans-serif",
-          background: "var(--background)",
         }}
       >
         {/* Decorative backgrounds */}
@@ -231,7 +210,7 @@ function Login() {
             className="flex items-center gap-2 text-sm font-medium text-primary hover:text-primary/80 transition-colors px-3 py-1.5 rounded-lg border border-primary/20 bg-primary/5 backdrop-blur-sm shadow-sm active:scale-95 duration-200"
           >
             <Globe size={16} />
-            <span>{i18n.language === "en" ? "हिन्दी" : "English"}</span>
+            <span>{isHindi ? "English" : "हिन्दी"}</span>
           </button>
         </div>
 
@@ -242,7 +221,7 @@ function Login() {
           transition={{ duration: 0.5, ease: "easeOut" }}
           className="w-full max-w-[440px] z-10"
         >
-          <Card className="border border-border/80 bg-card/85 backdrop-blur-md shadow-2xl relative overflow-hidden">
+          <Card className="auth-card border border-border/80 bg-card/85 backdrop-blur-md shadow-2xl relative overflow-hidden">
             {/* Visual top border aligned to primary theme */}
             <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-primary to-accent" />
 
@@ -275,6 +254,8 @@ function Login() {
                     initial={{ opacity: 0, height: 0 }}
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
+                    role="alert"
+                    aria-live="assertive"
                     className="p-3 bg-destructive/10 text-destructive border border-destructive/20 text-xs rounded-xl flex items-start gap-2.5"
                   >
                     <AlertCircle size={15} className="shrink-0 mt-0.5" />
@@ -288,13 +269,14 @@ function Login() {
                 <motion.div
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
+                  role="status"
                   className="flex flex-col items-center justify-center py-6 text-center space-y-3"
                 >
                   <div className="w-14 h-14 rounded-full bg-emerald-500/10 flex items-center justify-center border border-emerald-500/20">
                     <CheckCircle2 className="text-emerald-500 size-8 animate-bounce" />
                   </div>
                   <h4 className="text-lg font-semibold text-foreground">
-                    {t("signIn.successMessage")}
+                    {signedInName ? t("signIn.welcome", { name: signedInName }) : t("signIn.successMessage")}
                   </h4>
                   <p className="text-xs text-muted-foreground flex items-center gap-1.5">
                     <Loader2 size={12} className="animate-spin text-primary" />
@@ -303,6 +285,14 @@ function Login() {
                 </motion.div>
               ) : (
                 <>
+                  {registrationSuccess && (
+                    <div
+                      role="status"
+                      className="rounded-xl border border-emerald-600/20 bg-emerald-600/10 px-3 py-2.5 text-sm text-emerald-800 dark:text-emerald-200"
+                    >
+                      {t("signIn.registrationComplete")}
+                    </div>
+                  )}
                   <Tabs
                     defaultValue="email"
                     value={activeTab}
@@ -441,9 +431,14 @@ function Login() {
                               type="email"
                               placeholder={t("signIn.emailPlaceholder")}
                               autoFocus
+                              autoComplete="email"
+                              required
                               disabled={loading}
                               value={email}
-                              onChange={(e) => setEmail(e.target.value)}
+                              onChange={(e) => {
+                                setEmail(e.target.value);
+                                setError("");
+                              }}
                               className="pl-10 text-sm"
                             />
                           </div>
@@ -462,28 +457,26 @@ function Login() {
                               id="password"
                               type={showPassword ? "text" : "password"}
                               placeholder={t("signIn.passwordPlaceholder")}
+                              autoComplete="current-password"
+                              required
                               disabled={loading}
                               value={password}
-                              onChange={(e) => setPassword(e.target.value)}
+                              onChange={(e) => {
+                                setPassword(e.target.value);
+                                setError("");
+                              }}
                               className="pl-10 pr-10 text-sm"
                             />
                             <button
                               type="button"
                               onClick={() => setShowPassword((current) => !current)}
-                              className="absolute right-3.5 text-muted-foreground hover:text-foreground transition-colors"
+                              className="absolute right-1 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                               aria-label={showPassword ? "Hide password" : "Show password"}
                             >
                               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                             </button>
                           </div>
-                          <div className="flex justify-end">
-                            <button
-                              type="button"
-                              className="text-[11px] font-semibold text-primary hover:underline"
-                            >
-                              Forgot Password?
-                            </button>
-                          </div>
+                          <p className="text-[11px] text-muted-foreground">{t("signIn.passwordHint")}</p>
                         </div>
 
                         <div className="flex items-center justify-between gap-3">
@@ -492,7 +485,7 @@ function Login() {
                               checked={rememberMe}
                               onCheckedChange={(checked) => setRememberMe(checked === true)}
                             />
-                            <span>Remember Me</span>
+                            <span>{t("signIn.rememberMe")}</span>
                           </label>
                         </div>
 
